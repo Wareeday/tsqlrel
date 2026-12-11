@@ -77,6 +77,5 @@ src/tsqlrel/  data · prompts · perturb · executor · generate · signals · m
 tests/        24 tests · configs/ · docs/ (GUIDE, MODELS) · notebooks/kaggle_generate.py · scripts/run_tests.py
 ```
 
-## Licence and AI-assistance disclosure
-Code: MIT. Datasets and models have their own licences (`docs/MODELS.md`). If this code was developed with AI
-assistance, disclose it as your target venue and institution require.
+## Licence
+MIT

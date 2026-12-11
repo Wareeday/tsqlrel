@@ -1,5 +1,4 @@
-# Model and data inventory (fill this in, with the date you checked)
-
+# Model and data inventory 
 | Item | Role | Licence (VERIFY on the official page) | Revision / version pinned | Checked on |
 |---|---|---|---|---|
 | Qwen/Qwen2.5-Coder-7B-Instruct | main model | check model card | commit hash printed by `selftest` | |
