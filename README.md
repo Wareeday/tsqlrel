@@ -5,11 +5,6 @@ word swaps, ...), do cheap, gold-free reliability signals still tell correct SQL
 confidence model calibrated on clean questions stay calibrated?** It separates a change in the *base rate*
 (accuracy drops) from a change in *discrimination* (signals rank right vs. wrong worse).
 
-> **Status.** The code is tested on synthetic data with a fake model (24 automated tests). It has **not** been run
-> on real Spider with a real LLM by its authors. No real results exist until you run it. Everything synthetic is
-> labelled `SYNTHETIC`. The Hugging Face backend, the Dr.Spider layout and the test-suite wrapper are unverified on
-> real inputs; `docs/GUIDE.md` lists the checks.
-
 ## Pipeline
 
 ```
