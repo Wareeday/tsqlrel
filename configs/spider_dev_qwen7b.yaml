@@ -1,0 +1,35 @@
+# Main experiment config. Edit paths, then run the commands in docs/GUIDE.md.
+run_name: spider_dev_qwen7b
+out_dir: runs
+
+spider_dir: data/spider            # contains dev.json, tables.json, database/
+split: dev
+limit: null                        # use 50 for the smoke test; null = all 1034 dev questions
+seed: 0
+perturb_seed: 0
+n_samples: 5                       # sampled candidates per question (agreement signals)
+
+families: [typo_char, typo_keyboard, casing_punct, filler, synonym, paraphrase_rule, word_swap]
+
+# External sets (e.g. Dr.Spider). VERIFY the real file layout first; each file must be a JSON list of
+# {question, query, db_id[, base_qid]} and use databases that exist under spider_dir/database (or set db_root).
+external_sets: []
+#  - {name: drspider_NLQ_keyword_synonym, path: data/drspider/converted/keyword_synonym.json}
+
+model:
+  backend: hf
+  name: Qwen/Qwen2.5-Coder-7B-Instruct
+  revision: null                   # pin the commit hash printed by `generate` / `selftest`
+  dtype: float16
+  load_in_4bit: false              # set true on 16GB GPUs if fp16 does not fit
+  max_new_tokens: 256
+  temperature: 0.7
+  top_p: 0.95
+
+# Analysis
+label_col: label_exec              # or label_ts after verifying the test-suite wrapper
+predictor: logreg                  # logreg | rf
+n_splits: 5                        # database-disjoint folds
+n_boot: 1000                       # database-cluster bootstrap replicates
+test_suite_root: null              # path to distilled test-suite databases (optional)
+test_suite_repo: null              # path to cloned test-suite-sql-eval (optional)

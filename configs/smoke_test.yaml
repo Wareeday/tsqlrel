@@ -1,0 +1,14 @@
+run_name: smoke
+out_dir: runs
+spider_dir: data/spider
+split: dev
+limit: 50
+seed: 0
+perturb_seed: 0
+n_samples: 3
+families: [typo_char, word_swap, synonym]
+model: {backend: hf, name: Qwen/Qwen2.5-Coder-7B-Instruct, revision: null, dtype: float16, load_in_4bit: true, max_new_tokens: 256, temperature: 0.7, top_p: 0.95}
+label_col: label_exec
+predictor: logreg
+n_splits: 3
+n_boot: 100
