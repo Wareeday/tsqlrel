@@ -29,7 +29,7 @@ python scripts/run_tests.py        # or: pytest -q      (expect 24/24 passed)
 tsqlrel synthetic --out runs/synthetic     # full toy run, ~15 s, outputs marked SYNTHETIC
 ```
 
-## Real experiment (summary; details in `docs/GUIDE.md`)
+## Experiment
 
 ```bash
 tsqlrel check-data --spider-dir data/spider                       # 1034 questions, 20 databases
