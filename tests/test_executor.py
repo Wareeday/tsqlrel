@@ -40,3 +40,13 @@ def test_match_semantics():
     assert results_match(execute_sql(p, "SELECT b, a FROM t"), execute_sql(p, "SELECT a, b FROM t"), "SELECT a, b FROM t")
     assert not results_match(execute_sql(p, "SELECT a FROM t WHERE a>1"), execute_sql(p, "SELECT a FROM t"), "SELECT a FROM t")
     assert result_signature(execute_sql(p, "SELECT zzz FROM t")) is None
+
+
+def test_result_types():
+    p = _db()
+    for sql, literal in [("SELECT 1", "'1'"), ("SELECT X'AB'", "'ab'")]:
+        gold = execute_sql(p, sql)
+        text = execute_sql(p, f"SELECT {literal}")
+        assert gold.ok and text.ok
+        assert not results_match(text, gold, sql)
+        assert result_signature(text) != result_signature(gold)

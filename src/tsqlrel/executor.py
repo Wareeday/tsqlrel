@@ -67,7 +67,7 @@ def _norm_val(v):
 
 
 def _row_key(r):
-    return tuple((type(v).__name__ if v is None else "v", str(_norm_val(v))) for v in r)
+    return tuple((type(v).__name__, str(_norm_val(v))) for v in r)
 
 
 def normalise_rows(rows: list, ordered: bool) -> tuple:
