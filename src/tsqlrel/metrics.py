@@ -9,9 +9,25 @@ import numpy as np
 from scipy.stats import rankdata
 
 
+def _validated(values, *, labels: bool) -> np.ndarray:
+    """Check before casting labels to int or binning probabilities. Ranking scores are unbounded."""
+    x = np.asarray(values)
+    rule = "y must contain only 0 or 1" if labels else "p must be in [0, 1]"
+    if x.dtype.kind not in "biufO":
+        raise ValueError(f"{rule}, expected real numbers")
+    # Compare object arrays (e.g. Decimal) before any conversion to float.
+    try:
+        valid = ((x == 0) | (x == 1)) if labels else ((x >= 0) & (x <= 1))
+        if not valid.all():
+            raise ValueError(f"{rule}, got {x[~valid][0]!s} (range [{x.min()!s}, {x.max()!s}])")
+    except (TypeError, ArithmeticError) as exc:
+        raise ValueError(f"{rule}, expected real numbers") from exc
+    return x
+
+
 def auroc(y: np.ndarray, s: np.ndarray) -> float:
     """P(score of a correct answer > score of a wrong answer), ties count 1/2. y=1 means correct."""
-    y = np.asarray(y).astype(int)
+    y = _validated(y, labels=True).astype(int)
     s = np.asarray(s, dtype=float)
     n1, n0 = int(y.sum()), int((1 - y).sum())
     if n1 == 0 or n0 == 0:
@@ -23,22 +39,24 @@ def auroc(y: np.ndarray, s: np.ndarray) -> float:
 def auprc(y: np.ndarray, s: np.ndarray) -> float:
     """Average precision for the 'correct' class (ties handled by grouping equal scores)."""
     from sklearn.metrics import average_precision_score
-    y = np.asarray(y).astype(int)
+    y = _validated(y, labels=True).astype(int)
     if y.sum() == 0 or y.sum() == len(y):
         return float("nan")
     return float(average_precision_score(y, s))
 
 
 def brier(y: np.ndarray, p: np.ndarray) -> float:
-    return float(np.mean((np.asarray(p, float) - np.asarray(y, float)) ** 2))
+    y = _validated(y, labels=True).astype(float, copy=False)
+    p = _validated(p, labels=False).astype(float, copy=False)
+    return float(np.mean((p - y) ** 2))
 
 
 def ece(y: np.ndarray, p: np.ndarray, n_bins: int = 10) -> float:
     """Expected calibration error, equal-width bins on [0,1]. Depends on binning; always report n_bins."""
     if n_bins < 1:
         raise ValueError("n_bins must be at least 1")
-    y = np.asarray(y, float)
-    p = np.clip(np.asarray(p, float), 0, 1)
+    y = _validated(y, labels=True).astype(float, copy=False)
+    p = _validated(p, labels=False).astype(float, copy=False)
     if len(y) == 0:
         return float("nan")
     idx = np.minimum((p * n_bins).astype(int), n_bins - 1)
@@ -68,7 +86,8 @@ def selective_accuracy_at_coverage(y: np.ndarray, s: np.ndarray, coverage: float
     an uninformative (constant) score yields the base accuracy at EVERY coverage."""
     if not 0 <= coverage <= 1:
         raise ValueError("coverage must be between 0 and 1")
-    y = np.asarray(y, float); s = np.asarray(s, float)
+    y = _validated(y, labels=True).astype(float, copy=False)
+    s = np.asarray(s, float)
     n = len(y)
     if n == 0:
         return float("nan")

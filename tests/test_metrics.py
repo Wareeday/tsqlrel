@@ -1,5 +1,7 @@
+from decimal import Decimal
+
 import numpy as np
-from tsqlrel.metrics import (auroc, brier, ece, reliability_bins, selective_accuracy_at_coverage, holm, prior_shift_em,
+from tsqlrel.metrics import (auroc, auprc, brier, ece, reliability_bins, selective_accuracy_at_coverage, holm, prior_shift_em,
                              prior_shift_oracle, cluster_bootstrap, coverage_at_target_accuracy)
 
 
@@ -22,6 +24,41 @@ def test_brier_ece_perfect_and_bad():
     y = np.array([1, 0, 1, 0]);
     assert brier(y, y) == 0.0 and ece(y, y.astype(float)) == 0.0
     assert ece(np.zeros(100), np.full(100, 0.9)) > 0.85     # confidently wrong -> large ECE
+
+
+def test_binary_labels_checked_before_casting_or_single_class_shortcuts():
+    for metric in (brier, ece, auroc, auprc, lambda y, s: selective_accuracy_at_coverage(y, s, 0.5)):
+        for invalid in (-1, 2, 0.5, np.nan, np.inf, 0.5j):
+            with np.testing.assert_raises_regex(ValueError, r"y.*0 or 1"):
+                metric([0, invalid], [0.2, 0.7])
+    with np.testing.assert_raises_regex(ValueError, r"0\.5.*range.*0.*1"):
+        auroc([0, 0.5, 1], [0.2, 0.4, 0.7])
+
+
+def test_probability_range_checked_before_clipping():
+    for metric in (brier, ece):
+        for invalid in (-0.01, 1.4, np.nan, np.inf, -np.inf, 0.5 + 1j, None):
+            with np.testing.assert_raises_regex(ValueError, r"p.*\[0, 1\]"):
+                metric([0, 1], [0.1, invalid])
+        with np.testing.assert_raises_regex(ValueError, r"range.*-0\.2.*1\.4"):
+            metric([0, 1], [-0.2, 1.4])
+        assert metric([False, True], [0, 1]) == 0.0
+
+
+def test_validate_before_rounding():
+    above_one = Decimal("1.0000000000000001")
+    assert float(above_one) == 1.0
+    with np.testing.assert_raises_regex(ValueError, "y.*0 or 1"):
+        auroc([0, above_one], [0.1, 0.9])
+    with np.testing.assert_raises_regex(ValueError, "p.*1.0000000000000001"):
+        brier([0, 1], [0, above_one])
+    assert brier([0, 1], [Decimal("0.25"), Decimal("0.75")]) == 0.0625
+
+
+def test_rankings_accept_unbounded_scores():
+    y, s = [0, 1], [-2.0, 3.0]
+    assert auroc(y, s) == auprc(y, s) == 1.0
+    assert selective_accuracy_at_coverage(y, s, 0.5) == 1.0
 
 
 def test_calibration_requires_positive_bin_count():
